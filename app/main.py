@@ -79,6 +79,9 @@ class Relay:
         self.admins = ids(access,'admin_user_ids')
         self.window = config.get('dedup_seconds',60)
         if type(self.window) is not int or self.window < 0: raise ValueError('dedup_seconds must be a nonnegative integer')
+        receivers = config.get('receivers_without_resolved', [])
+        if not isinstance(receivers, list) or any(not isinstance(x, str) or not x.strip() for x in receivers): raise ValueError('receivers_without_resolved must be a list of nonempty strings')
+        self.receivers_without_resolved = set(receivers)
         self.signoz_url = config.get('signoz_url','')
         if not isinstance(self.signoz_url,str): raise ValueError('signoz_url must be a string')
         if self.signoz_url:
@@ -106,7 +109,7 @@ class Relay:
 
     def enqueue(self, uid, body):
         now = time.time()
-        self.db.execute('INSERT INTO outbox(uid,body,created,due) VALUES(?,?,?,?)', (uid,body[:4000],now,now))
+        self.db.execute('INSERT INTO outbox(uid,body,created,due) VALUES(?,?,?,?)', (uid,body if body.startswith(HTML_PREFIX) else body[:4000],now,now))
 
     def ingest(self, payload):
         now = time.time()
@@ -129,7 +132,7 @@ class Relay:
                 if unknown:
                     UNKNOWN.inc()
                     log.warning('Unknown alert severity: %r',raw)
-                body = format_alert(alert,severity,status,unknown,self.signoz_url)
+                body = format_alert(alert,severity,status,unknown,self.signoz_url, payload.get('receiver') in self.receivers_without_resolved, payload.get('commonAnnotations') if isinstance(payload.get('commonAnnotations'), dict) else None)
                 for row in self.db.execute('SELECT u.id FROM users u JOIN subscriptions s ON u.id=s.uid WHERE u.blocked=0 AND u.unreachable=0 AND s.severity=?',(severity,)):
                     if self.permitted(row['id']):
                         self.enqueue(row['id'],body)

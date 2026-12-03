@@ -1,6 +1,7 @@
 db_path: /data/relay.db
 dedup_seconds: 60
 signoz_url: ""
+receivers_without_resolved: []
 access:
   allowed_user_ids: []
   admin_user_ids: []

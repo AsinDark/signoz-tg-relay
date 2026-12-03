@@ -1,4 +1,4 @@
-image: registry.example/signoz-tg-relay:0.1.2
+image: registry.example/signoz-tg-relay:0.1.3
 existingSecret: telegram-alert-relay
 storageClass: local-path
 storageSize: 1Gi
@@ -6,6 +6,7 @@ config:
   db_path: /data/relay.db
   dedup_seconds: 60
   signoz_url: ""
+  receivers_without_resolved: []
   access:
     allowed_user_ids: []
     admin_user_ids: []

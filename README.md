@@ -1,4 +1,4 @@
-# SigNoz TG Relay v0.1.2
+# SigNoz TG Relay v0.1.3
 
 Прототип для SigNoz: webhook → SQLite outbox → Telegram Bot API. Python 3.12, одна реплика, один Uvicorn worker. Не запускайте несколько экземпляров с одним ботом.
 
@@ -19,8 +19,8 @@ uvicorn app.main:app --port 8080
 ## Kubernetes
 
 ```sh
-docker build -t registry.example/signoz-tg-relay:0.1.2 .
-docker push registry.example/signoz-tg-relay:0.1.2
+docker build -t registry.example/signoz-tg-relay:0.1.3 .
+docker push registry.example/signoz-tg-relay:0.1.3
 # Создайте Secret telegram-alert-relay в namespace signoz с ключами
 # TELEGRAM_BOT_TOKEN, WEBHOOK_BEARER_TOKEN, TELEGRAM_PROXY_URL
 helm upgrade --install signoz-tg-relay deploy/helm/signoz-tg-relay -n signoz -f my-values.yaml
@@ -60,3 +60,16 @@ python -m pytest -q
 ### Изменения 0.1.2
 
 `/subscribe` и `/unsubscribe` без аргументов показывают кликабельные команды, например `/subscribe_high` и `/unsubscribe_all`. Старый синтаксис сохраняется. Подписки во всех ответах сортируются по LEVELS. Ссылка ведёт на список Triggered Alerts, а не на непроверенный deep link. Схема SQLite и имена ресурсов не изменены.
+
+## Обновление 0.1.3
+
+Log-based alerts: `related_logs` сохраняется как HTML-ссылка с исходными фильтрами и временем; localhost заменяется на `signoz_url`. Длинные HTML-сообщения больше не обрезаются в SQLite. Для каналов без resolved можно указать:
+
+```yaml
+config:
+  signoz_url: https://signoz.example.org
+  receivers_without_resolved:
+    - signoz-tg-relay-without-resolved
+```
+
+Это только информационная пометка для firing, не фильтр доставки. Схема SQLite не меняется. Используйте тег образа 0.1.3.
