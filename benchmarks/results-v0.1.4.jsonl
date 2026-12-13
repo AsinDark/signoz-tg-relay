@@ -1,0 +1,6 @@
+{"scenario": "normal", "messages": 238, "attempts": 238, "failures": 0, "elapsed_s": 59.5, "p95_s": 57.0, "fifo": true}
+{"scenario": "connection", "messages": 238, "attempts": 626, "failures": 388, "elapsed_s": 2303.6, "p95_s": 2110.3, "fifo": true}
+{"scenario": "timeout", "messages": 238, "attempts": 626, "failures": 388, "elapsed_s": 7053.0, "p95_s": 6578.5, "fifo": true}
+{"scenario": "outage", "messages": 238, "attempts": 262, "failures": 24, "elapsed_s": 667.6, "p95_s": 664.1, "fifo": true}
+{"scenario": "429", "messages": 238, "attempts": 293, "failures": 55, "elapsed_s": 311.8, "p95_s": 297.0, "fifo": true}
+{"scenario": "high_load", "messages": 1000, "attempts": 1000, "failures": 0, "elapsed_s": 167.0, "p95_s": 158.5, "fifo": true}

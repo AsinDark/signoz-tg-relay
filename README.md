@@ -19,8 +19,8 @@ uvicorn app.main:app --port 8080
 ## Kubernetes
 
 ```sh
-docker build -t registry.example/signoz-tg-relay:0.1.3 .
-docker push registry.example/signoz-tg-relay:0.1.3
+docker build -t registry.example/signoz-tg-relay:0.1.4 .
+docker push registry.example/signoz-tg-relay:0.1.4
 # Создайте Secret telegram-alert-relay в namespace signoz с ключами
 # TELEGRAM_BOT_TOKEN, WEBHOOK_BEARER_TOKEN, TELEGRAM_PROXY_URL
 helm upgrade --install signoz-tg-relay deploy/helm/signoz-tg-relay -n signoz -f my-values.yaml
@@ -73,3 +73,20 @@ config:
 ```
 
 Это только информационная пометка для firing, не фильтр доставки. Схема SQLite не меняется. Используйте тег образа 0.1.3.
+
+## Обновление 0.1.4
+
+Три асинхронных delivery worker, не более одного активного запроса на пользователя. Общий дедлайн sendMessage 15 секунд, отдельный клиент polling/menu, backoff 2–60 секунд с jitter 80–100%, общий лимит старта 20 отправок/с и пауза по retry_after при 429. Уже начатые запросы не отменяются при 429. Меню после успеха обновляется раз в час, после ошибки — раз в минуту. Ответы команд остаются в FIFO.
+
+Миграция SQLite автоматически добавляет nullable sent_at и индекс queue_uid_idx; старые записи сохраняются. Перед обновлением сделайте online backup. Не запускайте две реплики на одной базе. Доставка at-least-once при временных ошибках; потеря ответа после принятия сообщения Telegram может вызвать повтор. Блокировка пользователя не отменяет уже начатый сетевой запрос.
+
+`config.delayed_delivery_threshold_seconds: 300` добавляет к HTML-алертам время ожидания и UTC-время постановки перед отправкой. Исходный текст не изменяется. Метрики заменены без гарантии обратной совместимости:
+
+- relay_webhook_requests_total{result}, relay_alerts_received_total{severity,status}, relay_notifications_queued_total (включает ответы команд)
+- relay_queue_pending (включает inflight), relay_queue_inflight, relay_queue_oldest_age_seconds, relay_subscribers
+- relay_delivery_attempts_total{result}, relay_delivery_request_duration_seconds, relay_notification_delay_seconds, relay_last_successful_delivery_timestamp_seconds
+- relay_telegram_requests_total{method,result}, relay_telegram_api_up{method}
+
+API up — результат последнего запроса метода, не гарантия доступности. Counter/histogram сбрасываются при рестарте. Логи: принятые webhook, состояние очереди раз в 30 секунд, временные ошибки не чаще раза в 30 секунд, постоянные ошибки, успешная доставка после ошибок. Последнее не означает полного восстановления прокси.
+
+Тесты: `PYTHONPATH=. python -m pytest -q`; сравнительный тест: `PYTHONPATH=. python benchmarks/relay_benchmark.py`. Виртуальное время, одинаковый seed, MockTransport, все сообщения поступают одновременно. Таймауты инъецируются, отдельный тест проверяет реальный механизм дедлайна. Результаты в benchmarks/results-*.jsonl. Docker, Helm и реальный прокси не проверены.

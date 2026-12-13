@@ -1,5 +1,6 @@
 db_path: /data/relay.db
 dedup_seconds: 60
+delayed_delivery_threshold_seconds: 300
 signoz_url: ""
 receivers_without_resolved: []
 access:

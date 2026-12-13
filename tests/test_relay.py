@@ -6,7 +6,7 @@ from app.main import Relay
 def relay(tmp_path):
     r=Relay({'db_path':str(tmp_path/'test.db'),'access':{'admin_user_ids':[1]}},'test','secret')
     yield r
-    asyncio.run(r.client.aclose()); r.db.close()
+    asyncio.run(r.client.aclose()); asyncio.run(r.delivery_client.aclose()); r.db.close()
 
 def command(r,uid,text):
     with r.db: r.command({'message':{'chat':{'type':'private','id':uid},'from':{'id':uid},'text':text}})
