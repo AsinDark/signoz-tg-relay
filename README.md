@@ -1,4 +1,4 @@
-# SigNoz TG Relay v0.1.3
+# SigNoz TG Relay v0.1.4
 
 Прототип для SigNoz: webhook → SQLite outbox → Telegram Bot API. Python 3.12, одна реплика, один Uvicorn worker. Не запускайте несколько экземпляров с одним ботом.
 
